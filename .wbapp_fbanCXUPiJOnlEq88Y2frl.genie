@@ -1,0 +1,5 @@
+appId: wbapp_fbanCXUPiJOnlEq88Y2frl
+name: 新番放送表
+localDir: D:\web\hello-world
+appType: web
+entryHtml: index.html

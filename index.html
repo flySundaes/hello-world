@@ -4,13 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>新番放送表</title>
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div class="page">
     <header class="bar">
       <div class="title-wrap">
-        <h1>新番放送表</h1>
+        <p class="kicker" id="kicker"></p>
+        <div class="title-line">
+          <h1>新番放送表</h1>
+          <span class="hint">深夜档 24:00 起为次日</span>
+        </div>
       </div>
       <div class="bar-right">
         <p class="bar-meta" id="barMeta"></p>
