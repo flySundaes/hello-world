@@ -5,7 +5,630 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>新番放送表</title>
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
-  <link rel="stylesheet" href="css/style.css" />
+  <style>
+/* ============================================================
+   新番放送表 · 编辑排版版
+   四列：前三列各两天，周日独占一列；卡片纵向撑满，字号自适应
+   单强调色（群青）+ 墨色文字 + 等宽时间列
+   ============================================================ */
+
+* { box-sizing: border-box; }
+
+:root {
+  --canvas: #F1F3F8;
+  --surface: #FFFFFF;
+  --ink: #0C1124;
+  --ink-2: #4A5368;
+  --ink-3: #7C869B;
+  --line: #E4E8F0;
+  --line-soft: #EEF1F6;
+  --accent: #3D4EF5;
+  --accent-ink: #2333CC;
+  --accent-soft: #EEF0FF;
+  --amber: #F5A524;
+  --watch-bg: #FFF6E2;
+  --watch-bg-hover: #FFEDCB;
+  --watch-bar: #F2AE3A;
+  --watch-ink: #9C6A12;
+  --radius: 20px;
+  --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  --shadow: 0 1px 2px rgba(12, 17, 36, 0.04), 0 16px 36px -26px rgba(12, 17, 36, 0.24);
+  --shadow-hover: 0 2px 4px rgba(12, 17, 36, 0.04), 0 26px 48px -28px rgba(12, 17, 36, 0.3);
+}
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(64vw 40vh at 6% -16%, rgba(61, 78, 245, 0.09), transparent 66%),
+    radial-gradient(48vw 34vh at 98% -8%, rgba(56, 189, 248, 0.10), transparent 70%),
+    var(--canvas);
+  color: var(--ink);
+  font-family: "Inter", "HarmonyOS Sans SC", "MiSans", "PingFang SC",
+    "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.page {
+  position: relative;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 28px 20px;
+}
+
+/* ---------------- 顶部 ---------------- */
+
+.bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 2px 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.title-wrap { display: flex; flex-direction: column; gap: 7px; }
+
+.kicker {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.13em;
+  color: var(--accent);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kicker::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(61, 78, 245, 0.13);
+}
+
+.title-line {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+}
+
+h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--ink-3);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.bar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding-bottom: 1px;
+}
+
+.bar-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.bar-meta b {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  padding: 0 1px;
+}
+
+/* 暂未定档：白底细边的胶囊，只保留一个，避免右上方堆叠 */
+.tbd {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 13px 6px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(12, 17, 36, 0.03);
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.tbd span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tbd b {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ink-2);
+  letter-spacing: 0.01em;
+}
+
+.tbd b::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px rgba(245, 165, 36, 0.15);
+}
+
+.tbd b::after {
+  content: "：";
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.tbd:empty { display: none; }
+
+/* ---------------- 四列：前三列各两天，周日独占一列 ---------------- */
+
+.board {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+  overflow: hidden;
+  --fs: clamp(12px, 0.86vw, 18px);
+}
+
+.col-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.col {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 14px 12px;
+  transition: box-shadow 0.24s ease, border-color 0.24s ease;
+  animation: rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 42ms);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.col:hover {
+  box-shadow: var(--shadow-hover);
+  border-color: #D9DEEC;
+}
+
+/* 今天：群青描边 + 头部整块反白 */
+.col.is-today {
+  border-color: rgba(61, 78, 245, 0.42);
+  box-shadow: 0 1px 2px rgba(61, 78, 245, 0.06), 0 22px 44px -28px rgba(61, 78, 245, 0.55);
+}
+
+.col.is-today:hover {
+  border-color: rgba(61, 78, 245, 0.6);
+  box-shadow: 0 2px 4px rgba(61, 78, 245, 0.07), 0 28px 52px -28px rgba(61, 78, 245, 0.6);
+}
+
+.col-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.col-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.col-en {
+  padding-top: 2px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: #A6B0C2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.col-count {
+  margin-left: auto;
+  min-width: 23px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: #F1F3F8;
+  color: #6B7589;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 折叠箭头：仅移动端显示，桌面四列布局里不出现 */
+.chev { display: none; }
+
+.col.is-today .col-head {
+  margin: -2px -4px 5px;
+  padding: 9px 11px;
+  border-bottom-color: transparent;
+  border-radius: 13px;
+  background: var(--accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 22px -14px rgba(61, 78, 245, 0.75);
+}
+
+.col.is-today .col-name { color: #fff; }
+.col.is-today .col-en { color: rgba(255, 255, 255, 0.62); }
+
+.col.is-today .col-count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.today-badge {
+  margin-left: 1px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.45;
+}
+
+/* ---------------- 列表行 ---------------- */
+
+.rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+  padding: calc(0.22em + var(--pad, 0px)) 8px;
+  margin: 0 -8px;
+  border-radius: 8px;
+  font-size: var(--fs);
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.14s ease;
+}
+
+/* 行间一条极淡的分隔线 */
+.row + .row::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  height: 1px;
+  background: var(--line-soft);
+}
+
+.row:hover { background: var(--accent-soft); }
+.row:hover::before,
+.row:hover + .row::before { background: transparent; }
+
+/* 追番：淡奶黄底 + 左侧琥珀细条，和 hover 的群青淡底区分开 */
+.row.is-watch {
+  background: var(--watch-bg);
+  box-shadow: inset 2px 0 0 var(--watch-bar);
+}
+.row.is-watch::before { background: transparent; }
+.row.is-watch:hover { background: var(--watch-bg-hover); }
+.row.is-watch:hover::before,
+.row.is-watch:hover + .row::before { background: transparent; }
+.row.is-watch:hover + .row.is-watch::before { background: transparent; }
+
+.row.is-watch:hover .name { color: #6F4A0B; }
+
+.row time {
+  flex: 0 0 auto;
+  width: 3em;
+  padding-top: 0.1em;
+  font-family: var(--mono);
+  font-size: 0.78em;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #8791A5;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  transition: color 0.14s ease;
+}
+
+.row:hover time { color: var(--accent); }
+.row.is-watch time,
+.row.is-watch:hover time { color: var(--watch-ink); }
+
+.row.is-tbd-time time { color: #BAC3D2; }
+
+.row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--accent-soft);
+}
+
+::selection { background: rgba(61, 78, 245, 0.18); }
+
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--ink);
+  word-break: break-word;
+  transition: color 0.14s ease;
+}
+
+.row:hover .name { color: var(--accent-ink); }
+
+.rows-empty {
+  padding: 12px 8px;
+  margin-top: 4px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  text-align: center;
+  font-size: calc(var(--fs) * 0.85);
+  color: var(--ink-3);
+  letter-spacing: 0.08em;
+}
+
+/* ---------------- 桌面端微调 ---------------- */
+/* 窗口偏窄时只压缩留白，四列结构保持不变 */
+@media (max-width: 1440px) {
+  .page { padding: 18px 20px 16px; gap: 13px; }
+  .bar { padding-bottom: 12px; }
+  .board { gap: 13px; }
+  .col-group { gap: 13px; }
+  h1 { font-size: 26px; }
+  .col { padding: 11px 12px 10px; }
+}
+
+/* 屏幕很矮时收紧头部，把高度让给内容 */
+@media (max-height: 700px) {
+  .page { padding: 15px 20px 12px; gap: 11px; }
+  .bar { padding-bottom: 10px; }
+  h1 { font-size: 22px; }
+  .kicker { font-size: 10px; }
+  .hint { display: none; }
+  .col { padding: 10px 12px 9px; }
+  .col-head { padding: 2px 2px 8px; margin-bottom: 3px; }
+  .col.is-today .col-head { padding: 7px 10px; margin: 0 -3px 4px; }
+  .col-name { font-size: 15.5px; }
+}
+
+/* 字号到下限仍放不下时（小桌面），该列内部滚动 */
+.col.is-scroll .rows {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(12, 17, 36, 0.16) transparent;
+}
+
+.col.is-scroll .rows::-webkit-scrollbar { width: 5px; }
+.col.is-scroll .rows::-webkit-scrollbar-thumb { background: rgba(12, 17, 36, 0.14); border-radius: 3px; }
+.col.is-scroll .rows::-webkit-scrollbar-track { background: transparent; }
+
+/* ============================================================
+   移动端（竖屏窄屏 / 横屏矮屏）：单列折叠面板
+   与 app.js 的 MOBILE_MQ 保持一致：
+   (max-width: 768px), (max-height: 560px) and (max-width: 1000px)
+   桌面四列布局完全不受影响
+   ============================================================ */
+@media (max-width: 768px), (max-height: 560px) and (max-width: 1000px) {
+  html, body { height: auto; }
+  body {
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    font-size: 14px;
+  }
+  .page {
+    height: auto;
+    min-height: 100vh;
+    padding: 16px 14px 28px;
+    gap: 14px;
+  }
+
+  /* 顶栏纵向排开，避免右侧胶囊在窄屏被挤爆 */
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 0 2px 12px;
+  }
+  .title-wrap { gap: 6px; }
+  .title-line { gap: 10px; }
+  h1 { font-size: 24px; }
+  .hint { display: inline; font-size: 11px; }
+  .bar-right {
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 0;
+  }
+  .bar-meta { font-size: 12px; }
+  .tbd {
+    flex: 0 1 auto;
+    max-width: 100%;
+    align-items: flex-start;
+    padding: 6px 12px 6px 10px;
+    border-radius: 14px;
+    white-space: normal;
+    line-height: 1.5;
+  }
+  .tbd span { white-space: normal; overflow: visible; }
+
+  /* 看板改为单列手风琴，整页纵向滚动 */
+  .board {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: visible;
+    --fs: 15px;
+  }
+  .col-group { display: contents; }
+
+  .col {
+    flex: 0 0 auto !important;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(12, 17, 36, 0.04);
+    animation: none;
+  }
+  .col:hover {
+    border-color: var(--line);
+    box-shadow: 0 1px 2px rgba(12, 17, 36, 0.04);
+  }
+  .col.is-today,
+  .col.is-today:hover {
+    border-color: rgba(61, 78, 245, 0.45);
+    box-shadow: 0 1px 2px rgba(12, 17, 36, 0.04);
+  }
+
+  /* 面板头就是折叠开关：整条可点 */
+  .col-head {
+    gap: 8px;
+    padding: 14px;
+    margin: 0;
+    border-bottom: 1px solid var(--line-soft);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .col-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .col.is-collapsed .col-head { border-bottom-color: transparent; }
+
+  .col.is-today .col-head {
+    margin: 0;
+    padding: 14px;
+    border-bottom-color: transparent;
+    border-radius: 15px 15px 0 0;
+    box-shadow: none;
+  }
+  .col.is-today.is-collapsed .col-head { border-radius: 15px; }
+  .col.is-today .col-head:focus-visible { outline-offset: -4px; border-radius: 13px; }
+
+  .col-name { font-size: 17px; }
+  .col-en { font-size: 10px; padding-top: 3px; }
+
+  .chev {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: #A6B0C2;
+    transition: transform 0.2s ease;
+  }
+  .chev svg { display: block; width: 100%; height: 100%; }
+  .col.is-collapsed .chev { transform: rotate(-90deg); }
+  .col.is-today .chev { color: rgba(255, 255, 255, 0.78); }
+
+  /* 列表区：左右 14px 内边距 + 行自身 -8px 外边距，行字与面板头文字左对齐 */
+  .rows { flex: none; padding: 4px 14px 12px; overflow: visible; }
+  .col.is-collapsed .rows { display: none; }
+  .col.is-scroll .rows { overflow: visible; padding-right: 14px; }
+
+  .row {
+    padding: 10px 8px;
+    gap: 0.6em;
+    font-size: var(--fs);
+  }
+  .row time { font-size: 0.8em; padding-top: 0.12em; }
+  .name { line-height: 1.45; }
+  .rows-empty { margin: 6px 0 2px; }
+}
+
+/* 尊重系统的减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .col { animation: none; }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+  </style>
 </head>
 <body>
   <div class="page">
@@ -26,7 +649,874 @@
     <main class="board" id="board"></main>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/app.js"></script>
+  <script>
+/**
+ * ============================================================
+ *  新番放送表 · 数据（你只需要改这个文件）
+ * ============================================================
+ *
+ *  字段说明：
+ *
+ *  date   必填  放送日期，写成 "12.27/周日" 或 "1.08" 都行
+ *              页面只取其中的「星期」来分栏，所以同一天的不同周会排在一起
+ *              不写日期 = 暂未定档，会归到底部的「暂未定档」一行
+ *  title  必填  作品名
+ *  time   选填  放送时间，写 "23:30"。深夜档沿用日方写法：
+ *              24:00 = 次日 0 点，25:00 = 次日 1 点，26:30 = 次日 2:30
+ *              留空显示「—」，并排在当天最后
+ *  note   选填  备注 / 别名 / 播出说明（鼠标悬停时显示完整内容）
+ *  link   选填  点击这一行跳转的地址
+ *  watch  选填  追番标记，写 watch: true 的行会加淡琥珀色底，一眼认出在追的番
+ *
+ *  名字有「A / B」两个译名时，把 A 写在 title，B 写在 note 里。
+ * ============================================================
+ */
+
+window.ANIME_DATA = [
+  /* ---------- 12.27 周日 ---------- */
+  {
+    date: '12.27/周日',
+    time: '18:00',
+    title: '魂环',
+    note: '首播 7 集；第 8 集起 1 月 8 日每周五 23:30 播出',
+  },
+
+  /* ---------- 12.30 周三 ---------- */
+  {
+    date: '12.30/周三',
+    time: '24:00',
+    title: '转生精灵精通魔法后踏上旅程，因为长寿而成为活生生的传说',
+  },
+
+  /* ---------- 1.01 周五 ---------- */
+  {
+    date: '1.01/周五',
+    time: '18:00',
+    title: '我们这一家NEXT 第三季',
+    note: '每月首个周五更新',
+  },
+  {
+    date: '1.01/周五',
+    time: '22:30',
+    title: '转生成胖恶女后、不知为何被最终Boss王子殿下执着纠缠',
+  },
+  {
+    date: '1.01/周五',
+    time: '25:00',
+    title: '在遍地都是丧尸的世界里唯独我不被袭击',
+    note: '末世孤雄',
+  },
+
+  /* ---------- 1.02 周六 ---------- */
+  {
+    date: '1.02/周六',
+    time: '21:30',
+    title: '猫与龙 第二季',
+  },
+
+  /* ---------- 1.03 周日 ---------- */
+  {
+    date: '1.03/周日',
+    time: '22:00',
+    title: '悠久愚者阿兹利的贤者之道',
+  },
+  {
+    date: '1.03/周日',
+    time: '23:30',
+    title: '公主骑士的小白脸',
+  },
+  {
+    date: '1.03/周日',
+    time: '25:00',
+    title: '超导体鲁蛇',
+    note: '12 月 11 日第一集先行',
+  },
+  {
+    date: '1.03/周日',
+    time: '25:05',
+    title: '和我同居的剑圣女师父实在太可爱，每天都好幸福！',
+  },
+  {
+    date: '1.03/周日',
+    time: '25:05',
+    title: '偶像少女地狱变',
+  },
+  {
+    date: '1.03/周日',
+    time: '25:20',
+    title: '重启青春就要在异世界',
+    note: '和死神共谱一段青涩爱恋',
+  },
+
+  /* ---------- 1.04 周一 ---------- */
+  {
+    date: '1.04/周一',
+    time: '21:30',
+    title: '贤者大叔的异世界生活日记',
+  },
+  {
+    date: '1.04/周一',
+    time: '21:55',
+    title: '春与源',
+    note: '～70 岁，初次育儿～',
+  },
+  {
+    date: '1.04/周一',
+    time: '22:00',
+    title: '杂用赋与术师发现自己是最强之前',
+    note: '首播 2 集',
+  },
+  {
+    date: '1.04/周一',
+    time: '23:00',
+    title: '入间同学入魔了！if Episode of 魔手党',
+    note: '外传',
+  },
+  {
+    date: '1.04/周一',
+    time: '23:30',
+    title: '离巢的魔王城',
+    note: '启程的魔王城',
+  },
+  {
+    date: '1.04/周一',
+    time: '26:00',
+    title: '新美味大挑战',
+    note: '正统续作',
+  },
+
+  /* ---------- 1.05 周二 ---------- */
+  {
+    date: '1.05/周二',
+    time: '22:00',
+    title: 'Mera×Death：死神与我的异常之恋',
+    note: '怪物弹珠 衍生动画',
+  },
+  {
+    date: '1.05/周二',
+    time: '22:30',
+    title: '茉莉花官吏传',
+    watch: true,
+  },
+  {
+    date: '1.05/周二',
+    time: '23:00',
+    title: '婚姻剧毒 第二季',
+  },
+  {
+    date: '1.05/周二',
+    time: '24:00',
+    title: '我的可爱对黑岩目高不管用 第二季',
+  },
+  {
+    date: '1.05/周二',
+    time: '25:29',
+    title: '用锅子挡子弹的同时',
+  },
+
+  /* ---------- 1.06 周三 ---------- */
+  {
+    date: '1.06/周三',
+    time: '21:54',
+    title: '顽皮！刀剑乱舞',
+  },
+  {
+    date: '1.06/周三',
+    time: '22:00',
+    title: '异世界转生骚动记',
+  },
+  {
+    date: '1.06/周三',
+    time: '23:00',
+    title: '结界师的一轮华',
+  },
+  {
+    date: '1.06/周三',
+    time: '24:45',
+    title: 'SSS级重生猎人',
+  },
+
+  /* ---------- 1.07 周四 ---------- */
+  {
+    date: '1.07/周四',
+    time: '21:25',
+    title: '通过扭蛋增加同伴，组建成最强的美少女军团',
+  },
+  {
+    date: '1.07/周四',
+    time: '21:30',
+    title: '一式小姐想要知晓恋爱。',
+    note: '一式警花动了恋心。',
+  },
+  {
+    date: '1.07/周四',
+    time: '21:55',
+    title: '路人脸大小姐',
+    note: '明明转生成了乙女游戏世界的反派大小姐，可是为什么会是这样',
+  },
+  {
+    date: '1.07/周四',
+    time: '23:30',
+    title: '虎鸫 -TSUGUMI PROJECT-',
+  },
+  {
+    date: '1.07/周四',
+    time: '23:56',
+    title: '超凡合租屋',
+    note: 'Charisma',
+  },
+  {
+    date: '1.07/周四',
+    time: '24:00',
+    title: '被吊销冒险者执照的大叔，与爱女一起歌颂悠闲人生',
+  },
+  {
+    date: '1.07/周四',
+    time: '24:00',
+    title: '厌倦异世界享乐之后',
+  },
+  {
+    date: '1.07/周四',
+    time: '24:26',
+    title: '你是地雷吗？地原同学',
+  },
+  {
+    date: '1.07/周四',
+    time: '24:30',
+    title: '异世界小白玩家 －用 HP1 展开最强最快的迷宫攻略－',
+  },
+
+  /* ---------- 1.08 周五 ---------- */
+  {
+    date: '1.08/周五',
+    time: '23:00',
+    title: '我在意的对象并不是男人',
+  },
+  {
+    date: '1.08/周五',
+    time: '23:30',
+    title: 'BanG Dream! MyGO!!!!! // Ave Mujica',
+    note: '第三季',
+  },
+  {
+    date: '1.08/周五',
+    time: '23:30',
+    title: '祝福',
+  },
+  {
+    date: '1.08/周五',
+    time: '24:30',
+    title: '既然要画恋爱漫画',
+    note: '要画就要来真的',
+  },
+  {
+    date: '1.08/周五',
+    time: '25:23',
+    title: '历史之眼',
+    note: '首播 2 集',
+  },
+
+  /* ---------- 1.09 周六 ---------- */
+  {
+    date: '1.09/周六',
+    time: '08:00',
+    title: '卡片战斗先导者 Veil Lift',
+    note: '完全新作',
+  },
+  {
+    date: '1.09/周六',
+    time: '17:30',
+    title: '真·武士传 第二季',
+  },
+  {
+    date: '1.09/周六',
+    time: '22:30',
+    title: '蝙蝠杀手',
+  },
+  {
+    date: '1.09/周六',
+    time: '23:00',
+    title: '伤口与绷带',
+  },
+  {
+    date: '1.09/周六',
+    time: '23:00',
+    title: '一拳超人 第三季 Part2',
+  },
+  {
+    date: '1.09/周六',
+    time: '23:30',
+    title: '爱情接合器',
+  },
+  {
+    date: '1.09/周六',
+    time: '23:30',
+    title: '朱音落语 第二季',
+  },
+  {
+    date: '1.09/周六',
+    time: '23:45',
+    title: '平屋小品',
+    note: '平屋慢生活',
+  },
+  {
+    date: '1.09/周六',
+    time: '24:00',
+    title: '物理魔法使马修 三魔对争神觉者最终测验篇',
+    note: '第三季',
+  },
+  {
+    date: '1.09/周六',
+    time: '24:55',
+    title: '杀手寓言 第二季',
+  },
+  {
+    date: '1.09/周六',
+    time: '25:00',
+    title: '笔、手铐和事实婚',
+  },
+  {
+    date: '1.09/周六',
+    time: '25:30',
+    title: '阿尔卡纳蒂亚',
+  },
+  {
+    date: '1.09/周六',
+    time: '26:30',
+    title: '游戏世界转生〈地下城就业〉～玩家〈从头开始〉玩转【地下城就业推荐】～',
+  },
+
+  /* ---------- 1.10 周日 ---------- */
+  {
+    date: '1.10/周日',
+    time: '07:00',
+    title: '舔舔★斯帕克鲁兹',
+  },
+  {
+    date: '1.10/周日',
+    time: '07:00',
+    title: '小燕雀毛茸茸游行',
+  },
+  {
+    date: '1.10/周日',
+    time: '10:00',
+    title: 'JOSEMARU',
+  },
+  {
+    date: '1.10/周日',
+    time: '10:00',
+    title: '莫莫莫！妮妮莫',
+  },
+  {
+    date: '1.10/周日',
+    time: '16:30',
+    title: '残月下的梅赛德斯',
+    note: '转生成吸血鬼贵族却面临被抛弃的命运，所以我要制霸地下城',
+  },
+  {
+    date: '1.10/周日',
+    time: '17:00',
+    title: '香格里拉边境～粪作猎人向神作游戏发起挑战～ 第三季',
+  },
+  {
+    date: '1.10/周日',
+    time: '17:30',
+    title: '拉面赤猫 第二季',
+  },
+  {
+    date: '1.10/周日',
+    time: '22:00',
+    title: '我与悠哥',
+    note: '正太哥哥',
+  },
+  {
+    date: '1.10/周日',
+    time: '22:30',
+    title: 'LoveLive!莲之空女学院学园偶像俱乐部',
+  },
+  {
+    date: '1.10/周日',
+    time: '23:00',
+    title: '我这个真正的圣女遭到放逐。所以这个国家要完蛋了',
+  },
+  {
+    date: '1.10/周日',
+    time: '23:30',
+    title: '继承风之人',
+    note: '风之继承者',
+  },
+  {
+    date: '1.10/周日',
+    time: '23:45',
+    title: '虽然我是不完美恶女 ～雏宫蝶鼠替换传～ Part2',
+  },
+  {
+    date: '1.10/周日',
+    title: '暗芝居 第十八季',
+    note: '播出时间未定',
+  },
+
+  /* ---------- 1.11 周一 ---------- */
+  {
+    date: '1.11/周一',
+    time: '23:00',
+    title: '小红帽，在旅途中遇见尸体。',
+  },
+  {
+    date: '1.11/周一',
+    time: '24:30',
+    title: '在异世界获得超强能力的我，在现实世界照样无敌 第二季',
+  },
+  {
+    date: '1.11/周一',
+    time: '25:30',
+    title: '巨人大小姐',
+  },
+
+  /* ---------- 1.13 周三 ---------- */
+  {
+    date: '1.13/周三',
+    time: '24:00',
+    title: '狼与香辛料 Merchant Meets the Wise Wolf 第二季',
+  },
+
+  /* ---------- 1.18 周一 ---------- */
+  {
+    date: '1.18/周一',
+    time: '13:00',
+    title: '猫猫三国志',
+  },
+  {
+    date: '1.18/周一',
+    time: '24:00',
+    title: '坂本日常 第二季',
+  },
+
+  /* ---------- 2.04 周四 ---------- */
+  {
+    date: '2.04/周四',
+    time: '16:00',
+    title: '航海王 重制版',
+    note: 'Netflix 一次放送完毕',
+  },
+
+  /* ---------- 暂未定档 ---------- */
+  {
+    date: '',
+    title: '每日男公关 第二季',
+  },
+  {
+    date: '',
+    title: '世界顶尖的暗杀者，转生为异世界贵族 第二季',
+  },
+  {
+    date: '',
+    title: '再一次的青春',
+  },
+  {
+    date: '',
+    title: '只狼：永不言败',
+    note: '剧场版扩充版',
+  },
+];
+  </script>
+  <script>
+/* ============================================================
+   新番放送表 · 逻辑
+   数据来自 js/data.js 的 window.ANIME_DATA
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var DAYS = [
+    { id: 1, label: '周一', en: 'Mon' },
+    { id: 2, label: '周二', en: 'Tue' },
+    { id: 3, label: '周三', en: 'Wed' },
+    { id: 4, label: '周四', en: 'Thu' },
+    { id: 5, label: '周五', en: 'Fri' },
+    { id: 6, label: '周六', en: 'Sat' },
+    { id: 7, label: '周日', en: 'Sun' }
+  ];
+
+  var WEEK_CHARS = '一二三四五六日';
+
+  var boardEl = document.getElementById('board');
+  var metaEl = document.getElementById('barMeta');
+  var tbdEl = document.getElementById('tbd');
+  var kickerEl = document.getElementById('kicker');
+
+  /* ---------------- 工具 ---------------- */
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // 允许 24:00 / 25:05 这类深夜写法，统一补成 HH:MM
+  function normTime(v) {
+    var m = String(v == null ? '' : v).match(/(\d{1,2})\s*[:：]\s*(\d{1,2})/);
+    if (!m) return '';
+    var h = Math.min(29, parseInt(m[1], 10));
+    var mi = Math.min(59, parseInt(m[2], 10));
+    return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi;
+  }
+
+  // "12.27/周日" → 7；也支持 "1.12"
+  function dayOf(dateStr) {
+    var s = String(dateStr == null ? '' : dateStr).trim();
+    if (!s) return 0;
+
+    var w = s.match(/(?:周|星期|礼拜)\s*([一二三四五六日天])/);
+    if (w) {
+      var ch = w[1] === '天' ? '日' : w[1];
+      return WEEK_CHARS.indexOf(ch) + 1;
+    }
+
+    var d = s.match(/(\d{1,2})\s*[.\-\/月]\s*(\d{1,2})/);
+    if (!d) return 0;
+
+    var mo = parseInt(d[1], 10);
+    var dd = parseInt(d[2], 10);
+    if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return 0;
+
+    // 冬季档：11、12 月算今年，1、2 月算次年
+    var now = new Date();
+    var year = mo >= 11 ? now.getFullYear()
+      : (now.getMonth() + 1 >= 11 ? now.getFullYear() + 1 : now.getFullYear());
+    var idx = new Date(year, mo - 1, dd).getDay(); // 0 = 周日
+    return idx === 0 ? 7 : idx;
+  }
+
+  function todayId() {
+    var idx = new Date().getDay();
+    return idx === 0 ? 7 : idx;
+  }
+
+  function tomorrowId() {
+    var t = todayId();
+    return t === 7 ? 1 : t + 1;
+  }
+
+  // 移动端断点：与 css/style.css 的 @media 保持一致
+  var MOBILE_MQ = '(max-width: 768px), (max-height: 560px) and (max-width: 1000px)';
+
+  function isMobile() {
+    return !!(window.matchMedia && window.matchMedia(MOBILE_MQ).matches);
+  }
+
+  /* ---------------- 数据整理 ---------------- */
+
+  var raw = Array.isArray(window.ANIME_DATA) ? window.ANIME_DATA : [];
+
+  var dated = [];
+  var undated = [];
+
+  raw.forEach(function (it) {
+    var o = it || {};
+    var title = String(o.title || '').trim();
+    if (!title) return;
+
+    var item = {
+      day: dayOf(o.date),
+      time: normTime(o.time),
+      title: title,
+      note: String(o.note || '').trim(),
+      link: String(o.link || '').trim(),
+      watch: !!o.watch
+    };
+
+    if (item.day) dated.push(item);
+    else undated.push(item);
+  });
+
+  // 当天按放送时间排序，没写时间的排最后
+  dated.sort(function (a, b) {
+    if (!a.time && !b.time) return 0;
+    if (!a.time) return 1;
+    if (!b.time) return -1;
+    return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
+  });
+
+  /* ---------------- 渲染 ---------------- */
+
+  function rowHTML(it) {
+    var timeTip = !it.time ? '时间未定' : (parseInt(it.time, 10) >= 24 ? '次日 ' + it.time + '（深夜档）' : it.time);
+    var tip = (it.watch ? '追番中｜' : '') + it.title + (it.note ? '｜' + it.note : '') + '｜' + timeTip;
+
+    var inner =
+      '<time>' + (it.time || '—') + '</time>' +
+      '<span class="name">' + esc(it.title) + '</span>';
+
+    var cls = 'row' + (it.time ? '' : ' is-tbd-time') + (it.watch ? ' is-watch' : '');
+
+    return it.link
+      ? '<a class="' + cls + '" href="' + esc(it.link) + '" target="_blank" rel="noopener noreferrer" title="' + esc(tip) + '">' + inner + '</a>'
+      : '<div class="' + cls + '" title="' + esc(tip) + '">' + inner + '</div>';
+  }
+
+  /* 4 列布局：周一~周二 / 周三~周四 / 周五~周六 / 周日独占一列 */
+
+  var GROUPS = [[1, 2], [3, 4], [5, 6], [7]];
+
+  function colHTML(dayId, idx) {
+    var d = DAYS[dayId - 1];
+    var list = dated.filter(function (it) { return it.day === dayId; });
+    var body = list.length
+      ? list.map(rowHTML).join('')
+      : '<div class="rows-empty">暂无</div>';
+
+    // 按条数分配同一列里两张卡片的高度，让行密度均匀（+2.2 是表头的等效行数）
+    var grow = (Math.max(1, list.length) + 2.2).toFixed(2);
+    var today = dayId === todayId();
+    // 移动端折叠面板：默认只展开今天、明天两项（桌面端该 class 不生效）
+    var collapsed = dayId !== todayId() && dayId !== tomorrowId();
+
+    return (
+      '<section class="col' + (today ? ' is-today' : '') + (collapsed ? ' is-collapsed' : '') +
+        '" data-day="' + dayId + '" style="flex-grow:' + grow + ';--i:' + idx + '">' +
+        '<div class="col-head">' +
+          '<span class="col-name">' + d.label + '</span>' +
+          '<span class="col-en">' + d.en + '</span>' +
+          (today ? '<span class="today-badge">今天</span>' : '') +
+          '<span class="col-count">' + (list.length || '') + '</span>' +
+          '<span class="chev" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
+          '</span>' +
+        '</div>' +
+        '<div class="rows">' + body + '</div>' +
+      '</section>'
+    );
+  }
+
+  // 本季放送区间，例如 "12.27 – 2.04"；同时给出档期名
+  function seasonInfo() {
+    var marks = [];
+    raw.forEach(function (it) {
+      var m = String((it && it.date) || '').match(/(\d{1,2})\s*[.\-\/月]\s*(\d{1,2})/);
+      if (!m) return;
+      var mo = parseInt(m[1], 10);
+      var dd = parseInt(m[2], 10);
+      if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return;
+      marks.push({ mo: mo, dd: dd, key: (mo >= 11 ? mo : mo + 12) * 100 + dd });
+    });
+    if (!marks.length) return { range: '', season: '' };
+
+    marks.sort(function (a, b) { return a.key - b.key; });
+    var first = marks[0];
+    var last = marks[marks.length - 1];
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    var mo = first.mo;
+    var season = (mo === 12 || mo <= 2) ? '冬季档'
+      : mo <= 5 ? '春季档'
+      : mo <= 8 ? '夏季档' : '秋季档';
+
+    return {
+      range: first.mo + '.' + pad(first.dd) + ' – ' + last.mo + '.' + pad(last.dd),
+      season: season
+    };
+  }
+
+  function render() {
+    var idx = 0;
+    boardEl.innerHTML = GROUPS.map(function (g) {
+      return '<div class="col-group">' + g.map(function (id) {
+        return colHTML(id, idx++);
+      }).join('') + '</div>';
+    }).join('');
+
+    var total = dated.length;
+    metaEl.innerHTML = '共 <b>' + total + '</b> 部' +
+      (undated.length ? ' · <b>' + undated.length + '</b> 部待定档' : '');
+
+    if (kickerEl) {
+      var info = seasonInfo();
+      kickerEl.textContent = info.range
+        ? info.season + ' · ' + info.range
+        : '新番放送';
+    }
+
+    if (undated.length) {
+      tbdEl.innerHTML = '<b>暂未定档</b>' +
+        '<span>' + esc(undated.map(function (it) { return it.title; }).join(' · ')) + '</span>';
+      tbdEl.title = undated.map(function (it) { return it.title; }).join(' · ');
+    } else {
+      tbdEl.innerHTML = '';
+    }
+
+    fitRows();
+  }
+
+  /* ---------------- 自适应：让每列刚好填满卡片高度 ---------------- */
+
+  var FS_MIN = 10;
+  var FS_MAX = 19;
+
+  function cols() {
+    return [].slice.call(boardEl.querySelectorAll('.col'));
+  }
+
+  // 内容真实高度（不能用 scrollHeight，它不会小于 clientHeight）
+  function contentHeight(rows) {
+    var last = rows.lastElementChild;
+    if (!last) return 0;
+    return last.getBoundingClientRect().bottom -
+      rows.getBoundingClientRect().top;
+  }
+
+  // 统一设置字号；传 null 则回落到 CSS 默认值
+  function setFs(v) {
+    cols().forEach(function (col) {
+      if (v == null) col.style.removeProperty('--fs');
+      else col.style.setProperty('--fs', v.toFixed(2) + 'px');
+    });
+  }
+
+  // 当前字号下，是否所有列都能完整放下
+  function fits() {
+    var list = cols();
+    for (var i = 0; i < list.length; i++) {
+      var rows = list[i].querySelector('.rows');
+      if (!rows || rows.clientHeight < 8) continue;
+      if (contentHeight(rows) > rows.clientHeight + 0.5) return false;
+    }
+    return true;
+  }
+
+  /* ---------------- 移动端折叠面板 ---------------- */
+
+  // 只在移动端给面板头挂按钮语义与键盘可达性，桌面端保持纯标题
+  function syncAccordion() {
+    var mobile = isMobile();
+    cols().forEach(function (col) {
+      var head = col.querySelector('.col-head');
+      if (!head) return;
+      if (mobile) {
+        head.setAttribute('role', 'button');
+        head.setAttribute('tabindex', '0');
+        head.setAttribute('aria-expanded', col.classList.contains('is-collapsed') ? 'false' : 'true');
+      } else {
+        head.removeAttribute('role');
+        head.removeAttribute('tabindex');
+        head.removeAttribute('aria-expanded');
+      }
+    });
+  }
+
+  function toggleCol(col) {
+    if (!col || !isMobile()) return;
+    var collapsed = col.classList.toggle('is-collapsed');
+    var head = col.querySelector('.col-head');
+    if (head) head.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
+
+  boardEl.addEventListener('click', function (e) {
+    if (!isMobile()) return;
+    var head = e.target && e.target.closest ? e.target.closest('.col-head') : null;
+    if (head) toggleCol(head.parentElement);
+  });
+
+  boardEl.addEventListener('keydown', function (e) {
+    if (!isMobile()) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var head = e.target && e.target.closest ? e.target.closest('.col-head') : null;
+    if (!head) return;
+    e.preventDefault();
+    toggleCol(head.parentElement);
+  });
+
+  function fitRows() {
+    syncAccordion();
+
+    // 移动端：折叠面板按自然高度整页滚动，不用桌面那套字号二分 / 行内边距均摊
+    if (isMobile()) {
+      cols().forEach(function (col) {
+        col.style.removeProperty('--fs');
+        col.style.removeProperty('--pad');
+        col.classList.remove('is-scroll');
+      });
+      return;
+    }
+
+    cols().forEach(function (col) {
+      col.style.removeProperty('--fs');
+      col.style.removeProperty('--pad');
+      col.classList.remove('is-scroll');
+    });
+
+    // 1) 二分查找最大可用字号：标题换行会让"需要的高度"跳变，
+    //    迭代缩放容易卡在小字号，二分更稳
+    var lo = FS_MIN;
+    var hi = FS_MAX;
+
+    setFs(hi);
+    if (!fits()) {
+      for (var i = 0; i < 9; i++) {
+        var mid = (lo + hi) / 2;
+        setFs(mid);
+        if (fits()) lo = mid;
+        else hi = mid;
+      }
+      setFs(lo);
+    } else {
+      lo = hi;
+    }
+
+    // 2) 缩到下限仍放不下：只让超出的列内部滚动，别把字缩成蚂蚁
+    if (!fits()) {
+      cols().forEach(function (col) {
+        var rows = col.querySelector('.rows');
+        if (!rows || rows.clientHeight < 8) return;
+        if (contentHeight(rows) > rows.clientHeight + 0.5) {
+          col.classList.add('is-scroll');
+        }
+      });
+    }
+
+    // 3) 还有富余高度：用行内边距均摊，让列表纵向铺满卡片
+    cols().forEach(function (col) {
+      if (col.classList.contains('is-scroll')) return;
+      var rows = col.querySelector('.rows');
+      if (!rows) return;
+
+      var slack = rows.clientHeight - contentHeight(rows);
+      var count = rows.querySelectorAll('.row').length;
+      if (slack < 6 || !count) return;
+
+      var pad = Math.min(12, slack / (count * 2));
+      col.style.setProperty('--pad', pad.toFixed(1) + 'px');
+    });
+  }
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(fitRows, 80);
+  });
+
+  // 看板尺寸发生任何变化（窗口缩放、字体加载、布局回流）都重新适配
+  if (window.ResizeObserver) {
+    var rafId = 0;
+    var ro = new ResizeObserver(function () {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(function () {
+        rafId = 0;
+        fitRows();
+      });
+    });
+    ro.observe(boardEl);
+  }
+
+  render();
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(fitRows);
+  }
+})();
+  </script>
 </body>
 </html>
