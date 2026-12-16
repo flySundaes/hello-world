@@ -64,146 +64,6 @@ body {
   padding: 22px 28px 20px;
 }
 
-/* ---------------- 顶部 ---------------- */
-
-.bar {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 0 2px 15px;
-  border-bottom: 1px solid var(--line);
-}
-
-.title-wrap { display: flex; flex-direction: column; gap: 7px; }
-
-.kicker {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.13em;
-  color: var(--accent);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.kicker::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px rgba(61, 78, 245, 0.13);
-}
-
-.title-line {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  min-width: 0;
-}
-
-h1 {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-.hint {
-  font-size: 12px;
-  color: var(--ink-3);
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
-.bar-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  min-width: 0;
-  flex: 1 1 auto;
-  padding-bottom: 1px;
-}
-
-.bar-meta {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-3);
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
-.bar-meta b {
-  font-family: var(--mono);
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  padding: 0 1px;
-}
-
-/* 暂未定档：白底细边的胶囊，只保留一个，避免右上方堆叠 */
-.tbd {
-  flex: 0 1 auto;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  margin: 0;
-  padding: 6px 13px 6px 11px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: 0 1px 2px rgba(12, 17, 36, 0.03);
-  font-size: 12px;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.tbd span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tbd b {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  color: var(--ink-2);
-  letter-spacing: 0.01em;
-}
-
-.tbd b::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 0 3px rgba(245, 165, 36, 0.15);
-}
-
-.tbd b::after {
-  content: "：";
-  font-weight: 400;
-  color: var(--ink-3);
-}
-
-.tbd:empty { display: none; }
-
 /* ---------------- 四列：前三列各两天，周日独占一列 ---------------- */
 
 .board {
@@ -449,20 +309,14 @@ h1 {
 /* 窗口偏窄时只压缩留白，四列结构保持不变 */
 @media (max-width: 1440px) {
   .page { padding: 18px 20px 16px; gap: 13px; }
-  .bar { padding-bottom: 12px; }
   .board { gap: 13px; }
   .col-group { gap: 13px; }
-  h1 { font-size: 26px; }
   .col { padding: 11px 12px 10px; }
 }
 
-/* 屏幕很矮时收紧头部，把高度让给内容 */
+/* 屏幕很矮时收紧留白，把高度让给内容 */
 @media (max-height: 700px) {
-  .page { padding: 15px 20px 12px; gap: 11px; }
-  .bar { padding-bottom: 10px; }
-  h1 { font-size: 22px; }
-  .kicker { font-size: 10px; }
-  .hint { display: none; }
+  .page { padding: 14px 20px 12px; gap: 11px; }
   .col { padding: 10px 12px 9px; }
   .col-head { padding: 2px 2px 8px; margin-bottom: 3px; }
   .col.is-today .col-head { padding: 7px 10px; margin: 0 -3px 4px; }
@@ -503,37 +357,6 @@ h1 {
     padding: 16px 14px 28px;
     gap: 14px;
   }
-
-  /* 顶栏纵向排开，避免右侧胶囊在窄屏被挤爆 */
-  .bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 0 2px 12px;
-  }
-  .title-wrap { gap: 6px; }
-  .title-line { gap: 10px; }
-  h1 { font-size: 24px; }
-  .hint { display: inline; font-size: 11px; }
-  .bar-right {
-    flex: none;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 8px;
-    padding-bottom: 0;
-  }
-  .bar-meta { font-size: 12px; }
-  .tbd {
-    flex: 0 1 auto;
-    max-width: 100%;
-    align-items: flex-start;
-    padding: 6px 12px 6px 10px;
-    border-radius: 14px;
-    white-space: normal;
-    line-height: 1.5;
-  }
-  .tbd span { white-space: normal; overflow: visible; }
 
   /* 看板改为单列手风琴，整页纵向滚动 */
   .board {
@@ -632,20 +455,6 @@ h1 {
 </head>
 <body>
   <div class="page">
-    <header class="bar">
-      <div class="title-wrap">
-        <p class="kicker" id="kicker"></p>
-        <div class="title-line">
-          <h1>新番放送表</h1>
-          <span class="hint">深夜档 24:00 起为次日</span>
-        </div>
-      </div>
-      <div class="bar-right">
-        <p class="bar-meta" id="barMeta"></p>
-        <p class="tbd" id="tbd"></p>
-      </div>
-    </header>
-
     <main class="board" id="board"></main>
   </div>
 
@@ -1141,9 +950,6 @@ window.ANIME_DATA = [
   var WEEK_CHARS = '一二三四五六日';
 
   var boardEl = document.getElementById('board');
-  var metaEl = document.getElementById('barMeta');
-  var tbdEl = document.getElementById('tbd');
-  var kickerEl = document.getElementById('kicker');
 
   /* ---------------- 工具 ---------------- */
 
@@ -1292,35 +1098,6 @@ window.ANIME_DATA = [
     );
   }
 
-  // 本季放送区间，例如 "12.27 – 2.04"；同时给出档期名
-  function seasonInfo() {
-    var marks = [];
-    raw.forEach(function (it) {
-      var m = String((it && it.date) || '').match(/(\d{1,2})\s*[.\-\/月]\s*(\d{1,2})/);
-      if (!m) return;
-      var mo = parseInt(m[1], 10);
-      var dd = parseInt(m[2], 10);
-      if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return;
-      marks.push({ mo: mo, dd: dd, key: (mo >= 11 ? mo : mo + 12) * 100 + dd });
-    });
-    if (!marks.length) return { range: '', season: '' };
-
-    marks.sort(function (a, b) { return a.key - b.key; });
-    var first = marks[0];
-    var last = marks[marks.length - 1];
-    function pad(n) { return n < 10 ? '0' + n : '' + n; }
-
-    var mo = first.mo;
-    var season = (mo === 12 || mo <= 2) ? '冬季档'
-      : mo <= 5 ? '春季档'
-      : mo <= 8 ? '夏季档' : '秋季档';
-
-    return {
-      range: first.mo + '.' + pad(first.dd) + ' – ' + last.mo + '.' + pad(last.dd),
-      season: season
-    };
-  }
-
   function render() {
     var idx = 0;
     boardEl.innerHTML = GROUPS.map(function (g) {
@@ -1328,25 +1105,6 @@ window.ANIME_DATA = [
         return colHTML(id, idx++);
       }).join('') + '</div>';
     }).join('');
-
-    var total = dated.length;
-    metaEl.innerHTML = '共 <b>' + total + '</b> 部' +
-      (undated.length ? ' · <b>' + undated.length + '</b> 部待定档' : '');
-
-    if (kickerEl) {
-      var info = seasonInfo();
-      kickerEl.textContent = info.range
-        ? info.season + ' · ' + info.range
-        : '新番放送';
-    }
-
-    if (undated.length) {
-      tbdEl.innerHTML = '<b>暂未定档</b>' +
-        '<span>' + esc(undated.map(function (it) { return it.title; }).join(' · ')) + '</span>';
-      tbdEl.title = undated.map(function (it) { return it.title; }).join(' · ');
-    } else {
-      tbdEl.innerHTML = '';
-    }
 
     fitRows();
   }
