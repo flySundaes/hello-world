@@ -280,7 +280,8 @@ h1 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
-  gap: 16px;
+  --gap: 16px;
+  gap: var(--gap);
   overflow: hidden;
   --fs: clamp(12px, 0.86vw, 18px);
 }
@@ -798,19 +799,12 @@ h1 {
   letter-spacing: 0.08em;
 }
 
-/* 已追番视图下没有追番的列：空状态居中，带一点追番的暖色 */
-.col.is-empty .rows {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.col.is-empty .rows-empty {
-  flex: 1 1 auto;
-  margin-top: 0;
-  padding: 18px 8px;
-  border-color: #E9D9B8;
-  background: rgba(255, 246, 226, 0.45);
-  color: #B08A4E;
+/* 已追番视图：只显示有追番的天，按可见分组数收窄并居中，单列宽度与全部视图一致 */
+.board.is-watch-only {
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  width: calc((100% - 3 * var(--gap)) * var(--cols, 4) / 4 + (var(--cols, 4) - 1) * var(--gap));
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* 已追番视图且一部都没标记时的整板空状态 */
@@ -838,7 +832,7 @@ h1 {
 @media (max-width: 1440px) {
   .page { padding: 18px 20px 16px; gap: 13px; }
   .bar { padding-bottom: 12px; }
-  .board { gap: 13px; }
+  .board { --gap: 13px; gap: var(--gap); }
   .col-group { gap: 13px; }
   h1 { font-size: 26px; }
   .col { padding: 11px 12px 10px; }
@@ -940,8 +934,8 @@ h1 {
     overflow: visible;
     --fs: 15px;
   }
-  /* 已追番视图只显示有追番的天 */
-  .board.is-watch-only .col.is-empty { display: none; }
+  /* 已追番视图只显示有追番的天，移动端保持整宽单列手风琴 */
+  .board.is-watch-only { width: 100%; }
   .board-empty {
     height: auto;
     padding: 36px 20px;
@@ -2045,26 +2039,28 @@ window.ANIME_DATA = [
   /* 四列布局：周一~周二 / 周三~周四 / 周五~周六 / 周日独占一列 */
 
   var GROUPS = [[1, 2], [3, 4], [5, 6], [7]];
+  // 已追番视图：追番总数少于这个数时，移动端所有有追番的天默认全部展开
+  var WATCH_EXPAND_LIMIT = 10;
 
   function colHTML(dayId, idx) {
     var d = DAYS[dayId - 1];
     var list = dated.filter(function (it) { return it.day === dayId; });
     if (currentFilter === 'watch') list = list.filter(isWatched);
     var watchedCount = list.filter(isWatched).length;
-    var empty = currentFilter === 'watch' && !list.length;
     var body = list.length
       ? list.map(rowHTML).join('')
-      : '<div class="rows-empty">' + (currentFilter === 'watch' ? '暂无追番' : '暂无') + '</div>';
+      : '<div class="rows-empty">暂无</div>';
 
     // 按条数分配同一列里两张卡片的高度，让行密度均匀（+2.2 是表头的等效行数）
     var grow = (Math.max(1, list.length) + 2.2).toFixed(2);
     var today = dayId === todayId();
-    // 移动端折叠面板：无论「全部」还是「已追番」，默认只展开今天，其余天折叠
-    var collapsed = dayId !== todayId();
+    // 移动端折叠面板：默认只展开今天；「已追番」视图追番数量少于 20 时默认全展开
+    var watchTotal = currentFilter === 'watch' ? dated.filter(isWatched).length : 0;
+    var expandAll = currentFilter === 'watch' && watchTotal < WATCH_EXPAND_LIMIT;
+    var collapsed = !(dayId === todayId() || expandAll);
 
     return (
       '<section class="col' + (today ? ' is-today' : '') + (collapsed ? ' is-collapsed' : '') +
-        (empty ? ' is-empty' : '') +
         '" data-day="' + dayId + '" style="flex-grow:' + grow + ';--i:' + idx + '">' +
         '<div class="col-head">' +
           '<span class="col-name">' + d.label + '</span>' +
@@ -2131,7 +2127,20 @@ window.ANIME_DATA = [
           '<span>切到「全部」，点亮任意一项右侧的星标，就会出现在这里</span>' +
         '</div>';
     } else {
-      boardEl.innerHTML = GROUPS.map(function (g) {
+      // 已追番视图：没有任何追番的天整列不渲染，空分组也一并去掉
+      var groups = GROUPS;
+      if (currentFilter === 'watch') {
+        groups = GROUPS.map(function (g) {
+          return g.filter(function (id) {
+            return dated.some(function (it) { return it.day === id && isWatched(it); });
+          });
+        }).filter(function (g) { return g.length > 0; });
+        boardEl.style.setProperty('--cols', String(groups.length));
+      } else {
+        boardEl.style.removeProperty('--cols');
+      }
+
+      boardEl.innerHTML = groups.map(function (g) {
         return '<div class="col-group">' + g.map(function (id) {
           return colHTML(id, idx++);
         }).join('') + '</div>';
