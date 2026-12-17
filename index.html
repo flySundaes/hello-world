@@ -651,6 +651,27 @@ h1 {
   white-space: nowrap;
 }
 
+/* 「全部」视图：首播日期小灰字，排在星标左侧，和标题首行对齐 */
+.premiere {
+  order: 2;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: 0.38em;
+  font-size: 0.74em;
+  line-height: 1.2;
+  font-weight: 500;
+  color: #9AA5B8;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+/* 追番行的淡黄底上用暖灰，和琥珀星标协调 */
+.row.is-watch .premiere { color: #B3986A; }
+@media (hover: hover) and (pointer: fine) {
+  .row:hover .premiere { color: var(--accent); }
+  .row.is-watch:hover .premiere { color: #A07E42; }
+}
+
 .ep-ctrl {
   display: inline-flex;
   align-items: center;
@@ -729,7 +750,6 @@ h1 {
 
 @container (max-width: 310px) {
   .row { flex-wrap: wrap; }
-  .watch-btn { order: 2; }
   .ep {
     order: 3;
     flex: 0 0 100%;
@@ -1008,7 +1028,6 @@ h1 {
   }
   /* 手机上放大星标按钮的触控区，不改变行高 */
   .watch-btn {
-    order: 2;
     width: 30px;
     height: 30px;
     padding: 6px;
@@ -1093,6 +1112,7 @@ h1 {
  *
  *  date   必填  放送日期，写成 "12.27/周日" 或 "1.08" 都行
  *              页面只取其中的「星期」来分栏，所以同一天的不同周会排在一起
+ *              日期里的月日会作为「首播」时间，在「全部」视图行尾用小灰字标出
  *              不写日期 = 暂未定档，会归到底部的「暂未定档」一行
  *  title  必填  作品名
  *  time   选填  放送时间，写 "23:30"。深夜档沿用日方写法：
@@ -1109,6 +1129,28 @@ h1 {
  */
 
 window.ANIME_DATA = [
+  /* ---------- 12.11 周五 ---------- */
+  {
+    date: '12.11/周五',
+    time: '09:00',
+    title: '新干线变形机器人 进化利恩 Trads',
+  },
+
+  /* ---------- 12.16 周三 ---------- */
+  {
+    date: '12.16/周三',
+    title: 'WONDERING MATE',
+    note: '播出时间未定',
+  },
+
+  /* ---------- 12.23 周三 ---------- */
+  {
+    date: '12.23/周三',
+    time: '16:00',
+    title: '迪士尼扭曲仙境 莽原之爪篇',
+    note: '第二季',
+  },
+
   /* ---------- 12.27 周日 ---------- */
   {
     date: '12.27/周日',
@@ -1134,7 +1176,7 @@ window.ANIME_DATA = [
   {
     date: '1.01/周五',
     time: '22:30',
-    title: '转生成胖恶女后、不知为何被最终Boss王子殿下执着纠缠',
+    title: '转生成胖恶女后',
   },
   {
     date: '1.01/周五',
@@ -1420,6 +1462,7 @@ window.ANIME_DATA = [
     date: '1.09/周六',
     time: '26:30',
     title: '游戏世界转生〈地下城就业〉',
+    note: '～玩家〈从头开始〉玩转【地下城就业推荐】～',
   },
 
   /* ---------- 1.10 周日 ---------- */
@@ -1453,6 +1496,7 @@ window.ANIME_DATA = [
     date: '1.10/周日',
     time: '17:00',
     title: '香格里拉边境 第三季',
+    note: '粪作猎人向神作游戏发起挑战',
   },
   {
     date: '1.10/周日',
@@ -1512,8 +1556,14 @@ window.ANIME_DATA = [
   /* ---------- 1.13 周三 ---------- */
   {
     date: '1.13/周三',
+    time: '22:30',
+    title: '世界顶尖的暗杀者，转生为异世界贵族 第二季',
+  },
+  {
+    date: '1.13/周三',
     time: '24:00',
     title: '狼与香辛料 第二季',
+    note: 'Merchant Meets the Wise Wolf',
   },
 
   /* ---------- 1.18 周一 ---------- */
@@ -1540,10 +1590,6 @@ window.ANIME_DATA = [
   {
     date: '',
     title: '每日男公关 第二季',
-  },
-  {
-    date: '',
-    title: '世界顶尖的暗杀者，转生为异世界贵族 第二季',
   },
   {
     date: '',
@@ -1648,6 +1694,16 @@ window.ANIME_DATA = [
   var dated = [];
   var undated = [];
 
+  // 只取日期里的「月.日」当首播标注："12.27/周日" → "12.27"，"1.01" → "1.01"
+  function premiereOf(dateStr) {
+    var m = String(dateStr == null ? '' : dateStr).match(/(\d{1,2})\s*[.\-\/月]\s*(\d{1,2})/);
+    if (!m) return '';
+    var mo = parseInt(m[1], 10);
+    var dd = parseInt(m[2], 10);
+    if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return '';
+    return mo + '.' + (dd < 10 ? '0' + dd : '' + dd);
+  }
+
   raw.forEach(function (it) {
     var o = it || {};
     var title = String(o.title || '').trim();
@@ -1659,7 +1715,8 @@ window.ANIME_DATA = [
       title: title,
       note: String(o.note || '').trim(),
       link: String(o.link || '').trim(),
-      watch: !!o.watch
+      watch: !!o.watch,
+      premiere: premiereOf(o.date)
     };
 
     if (item.day) dated.push(item);
@@ -1936,6 +1993,7 @@ window.ANIME_DATA = [
 
   function rowHTML(it) {
     var watched = isWatched(it);
+    var isWatchView = currentFilter === 'watch';
     var timeTip = !it.time ? '时间未定' : (parseInt(it.time, 10) >= 24 ? '次日 ' + it.time + '（深夜档）' : it.time);
     var baseTip = it.title + (it.note ? '｜' + it.note : '') + '｜' + timeTip + '｜点击搜索';
     var tip = (watched ? '追番中｜' : '') + baseTip;
@@ -1948,9 +2006,15 @@ window.ANIME_DATA = [
     // 每一项都可点击：按顶部选择的来源搜索该标题，数据里写了 link 则优先用 link
     var href = it.link || searchUrl(it.title);
 
-    // 「已追番」视图下，每项下方带「已追到 x 集」加减框
+    // 「全部」视图下，行尾用浅灰小字标出首播日期
+    var premiere = '';
+    if (!isWatchView && it.premiere) {
+      premiere = '<span class="premiere">首播 ' + esc(it.premiere) + '</span>';
+    }
+
+    // 「已追番」视图下，每项带「已追到 x 集」加减框
     var ep = '';
-    if (currentFilter === 'watch') {
+    if (isWatchView) {
       var n = getEp(it.title);
       ep =
         '<div class="ep">' +
@@ -1972,12 +2036,13 @@ window.ANIME_DATA = [
           '" aria-label="追番：' + esc(it.title) + '" title="' + (watched ? '取消追番' : '标记追番') + '">' +
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62l-5.88 3.09 1.12-6.55L2.48 9.52l6.58-.96L12 2.6z"/></svg>' +
         '</button>' +
+        premiere +
         ep +
       '</div>'
     );
   }
 
-  /* 4 列布局：周一~周二 / 周三~周四 / 周五~周六 / 周日独占一列 */
+  /* 四列布局：周一~周二 / 周三~周四 / 周五~周六 / 周日独占一列 */
 
   var GROUPS = [[1, 2], [3, 4], [5, 6], [7]];
 
@@ -2028,7 +2093,8 @@ window.ANIME_DATA = [
   function seasonInfo() {
     var marks = [];
     raw.forEach(function (it) {
-      var m = String((it && it.date) || '').match(/(\d{1,2})\s*[.\-\/月]\s*(\d{1,2})/);
+      if (!it) return;
+      var m = String(it.date || '').match(/(\d{1,2})\s*[.\-\/月]\s*(\d{1,2})/);
       if (!m) return;
       var mo = parseInt(m[1], 10);
       var dd = parseInt(m[2], 10);
@@ -2055,6 +2121,7 @@ window.ANIME_DATA = [
 
   function render() {
     var idx = 0;
+    var allCount = dated.length;
     var watchedTotal = dated.filter(isWatched).length;
 
     if (currentFilter === 'watch' && !watchedTotal) {
@@ -2073,9 +2140,9 @@ window.ANIME_DATA = [
     boardEl.classList.toggle('is-watch-only', currentFilter === 'watch');
 
     if (currentFilter === 'watch') {
-      metaEl.innerHTML = '已追番 <b>' + watchedTotal + '</b> 部 · 共 <b>' + dated.length + '</b> 部';
+      metaEl.innerHTML = '已追番 <b>' + watchedTotal + '</b> 部 · 共 <b>' + allCount + '</b> 部';
     } else {
-      metaEl.innerHTML = '共 <b>' + dated.length + '</b> 部' +
+      metaEl.innerHTML = '共 <b>' + allCount + '</b> 部' +
         (undated.length ? '<span class="tbd-meta"> · <b>' + undated.length + '</b> 部待定档</span>' : '');
     }
 
@@ -2393,8 +2460,10 @@ window.ANIME_DATA = [
       var count = rows.querySelectorAll('.row').length;
       if (slack < 6 || !count) return;
 
-      var pad = Math.min(12, slack / (count * 2));
-      col.style.setProperty('--pad', pad.toFixed(1) + 'px');
+      // 留 1.5px 余量并向下取整到 0.1px，避免逐行舍入累计后最后一行被裁掉
+      var pad = Math.min(12, (slack - 1.5) / (count * 2));
+      if (pad <= 0.05) return;
+      col.style.setProperty('--pad', (Math.floor(pad * 10) / 10).toFixed(1) + 'px');
     });
   }
 
